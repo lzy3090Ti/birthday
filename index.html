@@ -49,6 +49,12 @@
           <p class="hint" id="date-hint">选择日期后，会显示距离生日的天数。</p>
         </div>
 
+        <div class="quick-dates" role="group" aria-label="快捷选择生日">
+          <button class="chip" type="button" data-quick="today">今天</button>
+          <button class="chip" type="button" data-quick="tomorrow">明天</button>
+          <button class="chip" type="button" data-quick="week">一周后</button>
+        </div>
+
         <div class="actions">
           <button class="button" type="submit">生成祝福</button>
           <button class="button button-ghost" type="button" id="reset-btn">重置</button>
@@ -64,6 +70,7 @@
         <p class="card-meta" id="card-meta">填写日期后，会显示距离生日的天数。</p>
         <div class="card-actions">
           <button class="button button-ghost" type="button" id="copy-btn">复制祝福文字</button>
+          <button class="button button-ghost" type="button" id="shuffle-btn">换一句祝词</button>
           <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
         </div>
       </article>
@@ -99,13 +106,16 @@
       var dateInput = document.getElementById('date-input');
       var resetBtn = document.getElementById('reset-btn');
       var copyBtn = document.getElementById('copy-btn');
+      var shuffleBtn = document.getElementById('shuffle-btn');
       var copyStatus = document.getElementById('copy-status');
       var cardTitle = document.getElementById('card-title');
       var cardText = document.getElementById('card-text');
       var cardMeta = document.getElementById('card-meta');
       var wishCard = document.getElementById('wish-card');
+      var quickButtons = document.querySelectorAll('[data-quick]');
 
       var DEFAULT_WISH = '愿你的每一天都被温柔以待，愿望都能慢慢实现。';
+      var META_HINT = '填写日期后，会显示距离生日的天数。';
 
       var wishes = [
         '愿你的每一天都被温柔以待，愿望都能慢慢实现。',
@@ -115,6 +125,8 @@
         '愿你的世界永远明亮，愿你的热爱永不降温。',
         '愿新的一岁，多喜乐，长安宁，所求皆如愿。'
       ];
+
+      var lastWishIndex = -1;
 
       var reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,6 +138,10 @@
       function todayStart() {
         var now = new Date();
         return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function toDateValue(d) {
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
       }
 
       function daysUntilBirthday(dateStr) {
@@ -163,7 +179,7 @@
             cardMeta.classList.remove('is-today');
           }
         } else {
-          cardMeta.textContent = '填写日期后，会显示距离生日的天数。';
+          cardMeta.textContent = META_HINT;
           cardMeta.classList.remove('is-today');
         }
       }
@@ -176,18 +192,26 @@
         wishCard.classList.add('is-pop');
       }
 
-      function render() {
+      function pickWish() {
+        if (wishes.length === 1) return wishes[0];
+        var idx = Math.floor(Math.random() * wishes.length);
+        if (idx === lastWishIndex) {
+          idx = (idx + 1) % wishes.length;
+        }
+        lastWishIndex = idx;
+        return wishes[idx];
+      }
+
+      function updateTitle() {
         var name = (nameInput.value || '').trim();
         var displayName = name || '你';
-        var dateStr = dateInput.value;
-        var info = daysUntilBirthday(dateStr);
-
         cardTitle.textContent = '祝' + displayName + '生日快乐';
+      }
 
-        var wish = wishes[Math.floor(Math.random() * wishes.length)];
-        cardText.textContent = wish;
-
-        setMeta(info);
+      function render() {
+        updateTitle();
+        cardText.textContent = pickWish();
+        setMeta(daysUntilBirthday(dateInput.value));
         restartPop();
         clearCopyStatus();
       }
@@ -238,9 +262,10 @@
         dateInput.value = '';
         cardTitle.textContent = '祝你生日快乐';
         cardText.textContent = DEFAULT_WISH;
-        cardMeta.textContent = '填写日期后，会显示距离生日的天数。';
+        cardMeta.textContent = META_HINT;
         cardMeta.classList.remove('is-today');
         wishCard.classList.remove('is-pop');
+        lastWishIndex = -1;
         clearCopyStatus();
         nameInput.focus();
       });
@@ -257,9 +282,34 @@
         });
       });
 
+      shuffleBtn.addEventListener('click', function () {
+        cardText.textContent = pickWish();
+        restartPop();
+        clearCopyStatus();
+      });
+
+      // 输入名字时实时更新卡片标题，无需等待提交
+      nameInput.addEventListener('input', updateTitle);
+
       // 输入时实时更新天数提示，减少一次点击
       dateInput.addEventListener('change', function () {
         setMeta(daysUntilBirthday(dateInput.value));
+      });
+
+      // 快捷日期选择：今天 / 明天 / 一周后
+      Array.prototype.forEach.call(quickButtons, function (btn) {
+        btn.addEventListener('click', function () {
+          var kind = btn.getAttribute('data-quick');
+          var base = todayStart();
+          if (kind === 'tomorrow') {
+            base.setDate(base.getDate() + 1);
+          } else if (kind === 'week') {
+            base.setDate(base.getDate() + 7);
+          }
+          dateInput.value = toDateValue(base);
+          setMeta(daysUntilBirthday(dateInput.value));
+          dateInput.focus();
+        });
       });
 
       // 默认聚焦名字输入，提升桌面端体验；移动端不主动弹键盘
