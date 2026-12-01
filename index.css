@@ -27,6 +27,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: radial-gradient(circle at 12% -10%, var(--accent-soft), transparent 55%),
     var(--bg);
   background-attachment: fixed;
@@ -43,6 +44,7 @@ body {
   width: min(960px, 100%);
   margin: 0 auto;
   padding: clamp(40px, 7vw, 64px) clamp(18px, 4vw, 24px);
+  padding-top: calc(clamp(40px, 7vw, 64px) + env(safe-area-inset-top, 0px));
   padding-bottom: calc(clamp(40px, 7vw, 64px) + env(safe-area-inset-bottom, 0px));
 }
 
@@ -207,10 +209,20 @@ button:focus-visible,
   border-color: var(--accent);
 }
 
+.field input[type="date"]:focus-visible {
+  border-color: var(--accent);
+}
+
 .field input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.7;
   padding: 4px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .quick-dates {
@@ -285,6 +297,40 @@ button:focus-visible,
   letter-spacing: 0.02em;
 }
 
+/* 祝福正文：提升可读性与层次 */
+.card__blessing {
+  margin: 4px 0 0;
+  font-size: clamp(16px, 4vw, 18px);
+  line-height: 1.75;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+.card__blessing strong {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* 倒计时 / 关键信息块 */
+.card__countdown {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.card__countdown .num {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -311,6 +357,7 @@ button:focus-visible,
 @media (max-width: 720px) {
   .page {
     padding: 40px 18px;
+    padding-top: calc(40px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   }
 
@@ -344,6 +391,17 @@ button:focus-visible,
   .chip {
     flex: 1 1 calc(50% - 6px);
     justify-content: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .page {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .chip {
+    flex: 1 1 100%;
   }
 }
 
@@ -418,5 +476,9 @@ button:focus-visible,
 
   .card--featured {
     background: linear-gradient(160deg, #1b2f26, var(--bg-soft) 70%);
+  }
+
+  .card__countdown {
+    background: rgba(79, 201, 154, 0.14);
   }
 }
