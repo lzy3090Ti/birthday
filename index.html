@@ -63,7 +63,7 @@
     </section>
 
     <section class="card-area" aria-live="polite" aria-atomic="true">
-      <article class="card" id="wish-card" tabindex="-1">
+      <article class="card" id="wish-card" tabindex="-1" aria-labelledby="card-title">
         <p class="card-eyebrow">生日祝福卡片</p>
         <h2 class="card-title" id="card-title">祝你生日快乐</h2>
         <p class="card-text" id="card-text">愿你的每一天都被温柔以待，愿望都能慢慢实现。</p>
@@ -71,6 +71,7 @@
         <div class="card-actions">
           <button class="button button-ghost" type="button" id="copy-btn">复制祝福文字</button>
           <button class="button button-ghost" type="button" id="shuffle-btn">换一句祝词</button>
+          <button class="button button-ghost" type="button" id="share-btn" hidden>分享</button>
           <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
         </div>
       </article>
@@ -107,6 +108,7 @@
       var resetBtn = document.getElementById('reset-btn');
       var copyBtn = document.getElementById('copy-btn');
       var shuffleBtn = document.getElementById('shuffle-btn');
+      var shareBtn = document.getElementById('share-btn');
       var copyStatus = document.getElementById('copy-status');
       var cardTitle = document.getElementById('card-title');
       var cardText = document.getElementById('card-text');
@@ -227,6 +229,13 @@
         copyTimer = setTimeout(clearCopyStatus, 2400);
       }
 
+      function buildPayload() {
+        var title = cardTitle.textContent;
+        var text = cardText.textContent;
+        var meta = cardMeta.textContent;
+        return title + '\n' + text + (meta ? '\n' + meta : '');
+      }
+
       function copyText(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           return navigator.clipboard.writeText(text);
@@ -271,11 +280,7 @@
       });
 
       copyBtn.addEventListener('click', function () {
-        var title = cardTitle.textContent;
-        var text = cardText.textContent;
-        var meta = cardMeta.textContent;
-        var payload = title + '\n' + text + (meta ? '\n' + meta : '');
-        copyText(payload).then(function () {
+        copyText(buildPayload()).then(function () {
           showCopyStatus('已复制，去发给 TA 吧');
         }).catch(function () {
           showCopyStatus('复制失败，请手动选择文字');
@@ -287,6 +292,27 @@
         restartPop();
         clearCopyStatus();
       });
+
+      // 分享：优先使用系统分享面板，不支持时回退到复制
+      if (shareBtn && navigator.share) {
+        shareBtn.hidden = false;
+        shareBtn.addEventListener('click', function () {
+          var payload = buildPayload();
+          navigator.share({
+            title: cardTitle.textContent,
+            text: payload
+          }).then(function () {
+            showCopyStatus('已打开分享');
+          }).catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            copyText(payload).then(function () {
+              showCopyStatus('分享不可用，已复制祝福文字');
+            }).catch(function () {
+              showCopyStatus('分享失败，请手动复制');
+            });
+          });
+        });
+      }
 
       // 输入名字时实时更新卡片标题，无需等待提交
       nameInput.addEventListener('input', updateTitle);
