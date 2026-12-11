@@ -331,6 +331,97 @@ button:focus-visible,
   letter-spacing: 0.01em;
 }
 
+/* 生日状态徽标：今日 / 即将到来 / 已过 */
+.card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.card__badge--today {
+  background: var(--accent);
+  color: #ffffff;
+  animation: pulse-badge 2.4s ease-in-out infinite;
+}
+
+.card__badge--past {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* 进度条：距离下一次生日的进度 */
+.card__progress {
+  margin-top: 16px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.card__progress-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transform-origin: left center;
+  animation: grow-bar 0.9s ease-out both;
+}
+
+/* 祝福语操作区 */
+.card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.card__actions .button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+.button--ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.button--ghost:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+/* 装饰性彩带：仅在今日生日时出现 */
+.celebrate {
+  position: relative;
+}
+
+.celebrate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--accent) 1.5px, transparent 1.6px),
+    radial-gradient(circle, var(--accent-strong) 1.5px, transparent 1.6px);
+  background-size: 28px 28px, 36px 36px;
+  background-position: 0 0, 14px 18px;
+  opacity: 0.08;
+  mask-image: linear-gradient(180deg, #000, transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -351,6 +442,25 @@ button:focus-visible,
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes grow-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulse-badge {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(20, 108, 75, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(20, 108, 75, 0);
   }
 }
 
@@ -392,6 +502,11 @@ button:focus-visible,
     flex: 1 1 calc(50% - 6px);
     justify-content: center;
   }
+
+  .card__actions .button {
+    width: auto;
+    flex: 1 1 auto;
+  }
 }
 
 @media (max-width: 380px) {
@@ -401,6 +516,10 @@ button:focus-visible,
   }
 
   .chip {
+    flex: 1 1 100%;
+  }
+
+  .card__actions .button {
     flex: 1 1 100%;
   }
 }
@@ -424,6 +543,12 @@ button:focus-visible,
     background: var(--text);
   }
 
+  .button--ghost:hover {
+    background: transparent;
+    border-color: var(--line);
+    color: var(--text);
+  }
+
   .chip:hover {
     border-color: var(--line);
     color: var(--text);
@@ -445,6 +570,15 @@ button:focus-visible,
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+
+  .card__progress-bar {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .card__badge--today {
+    animation: none;
   }
 }
 
@@ -474,11 +608,33 @@ button:focus-visible,
     background: var(--accent);
   }
 
+  .button--ghost {
+    background: transparent;
+    color: var(--text);
+  }
+
+  .button--ghost:hover {
+    background: rgba(79, 201, 154, 0.14);
+    color: var(--accent-strong);
+  }
+
   .card--featured {
     background: linear-gradient(160deg, #1b2f26, var(--bg-soft) 70%);
   }
 
   .card__countdown {
     background: rgba(79, 201, 154, 0.14);
+  }
+
+  .card__badge--today {
+    color: #0d1a14;
+  }
+
+  .card__badge--past {
+    background: transparent;
+  }
+
+  .celebrate::after {
+    opacity: 0.12;
   }
 }
