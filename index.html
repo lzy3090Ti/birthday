@@ -33,8 +33,11 @@
             autocomplete="off"
             enterkeyhint="next"
             placeholder="例如：小满"
-            aria-describedby="name-hint">
-          <p class="hint" id="name-hint">最多 20 个字，留空则显示“你”。</p>
+            aria-describedby="name-hint name-count">
+          <p class="hint" id="name-hint">
+            最多 20 个字，留空则显示“你”。
+            <span class="counter" id="name-count" aria-hidden="true">0 / 20</span>
+          </p>
         </div>
 
         <div class="field">
@@ -104,6 +107,7 @@
 
       var form = document.getElementById('wish-form');
       var nameInput = document.getElementById('name-input');
+      var nameCount = document.getElementById('name-count');
       var dateInput = document.getElementById('date-input');
       var resetBtn = document.getElementById('reset-btn');
       var copyBtn = document.getElementById('copy-btn');
@@ -210,6 +214,12 @@
         cardTitle.textContent = '祝' + displayName + '生日快乐';
       }
 
+      function updateNameCount() {
+        if (!nameCount) return;
+        var len = (nameInput.value || '').trim().length;
+        nameCount.textContent = len + ' / 20';
+      }
+
       function render() {
         updateTitle();
         cardText.textContent = pickWish();
@@ -269,6 +279,7 @@
       resetBtn.addEventListener('click', function () {
         nameInput.value = '';
         dateInput.value = '';
+        updateNameCount();
         cardTitle.textContent = '祝你生日快乐';
         cardText.textContent = DEFAULT_WISH;
         cardMeta.textContent = META_HINT;
@@ -314,8 +325,11 @@
         });
       }
 
-      // 输入名字时实时更新卡片标题，无需等待提交
-      nameInput.addEventListener('input', updateTitle);
+      // 输入名字时实时更新卡片标题与字数，无需等待提交
+      nameInput.addEventListener('input', function () {
+        updateTitle();
+        updateNameCount();
+      });
 
       // 输入时实时更新天数提示，减少一次点击
       dateInput.addEventListener('change', function () {
@@ -337,6 +351,8 @@
           dateInput.focus();
         });
       });
+
+      updateNameCount();
 
       // 默认聚焦名字输入，提升桌面端体验；移动端不主动弹键盘
       if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
