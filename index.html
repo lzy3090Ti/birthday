@@ -56,6 +56,7 @@
           <button class="chip" type="button" data-quick="today">今天</button>
           <button class="chip" type="button" data-quick="tomorrow">明天</button>
           <button class="chip" type="button" data-quick="week">一周后</button>
+          <button class="chip" type="button" data-quick="next-month">一个月后</button>
         </div>
 
         <div class="actions">
@@ -150,18 +151,40 @@
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
       }
 
-      function daysUntilBirthday(dateStr) {
+      // 解析 YYYY-MM-DD，同时校验是否为真实存在的日期（避免 2 月 30 日之类的非法值）
+      function parseDateValue(dateStr) {
         if (!dateStr) return null;
         var parts = dateStr.split('-');
         if (parts.length !== 3) return null;
-        var month = parseInt(parts[1], 10);
-        var day = parseInt(parts[2], 10);
-        if (!month || !day) return null;
+        var y = parseInt(parts[0], 10);
+        var m = parseInt(parts[1], 10);
+        var d = parseInt(parts[2], 10);
+        if (!y || !m || !d) return null;
+        if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+        var probe = new Date(y, m - 1, d);
+        if (probe.getFullYear() !== y || probe.getMonth() !== m - 1 || probe.getDate() !== d) {
+          return null;
+        }
+        return { year: y, month: m, day: d };
+      }
+
+      function daysUntilBirthday(dateStr) {
+        var parsed = parseDateValue(dateStr);
+        if (!parsed) return null;
 
         var today = todayStart();
+        var month = parsed.month;
+        var day = parsed.day;
         var next = new Date(today.getFullYear(), month - 1, day);
+        // 处理 2 月 29 日：平年时顺延到 3 月 1 日
+        if (next.getMonth() !== month - 1) {
+          next = new Date(today.getFullYear(), month - 1 + 1, 1);
+        }
         if (next < today) {
           next = new Date(today.getFullYear() + 1, month - 1, day);
+          if (next.getMonth() !== month - 1) {
+            next = new Date(today.getFullYear() + 1, month, 1);
+          }
         }
         var diff = Math.round((next - today) / 86400000);
         return { days: diff, date: next };
@@ -336,7 +359,7 @@
         setMeta(daysUntilBirthday(dateInput.value));
       });
 
-      // 快捷日期选择：今天 / 明天 / 一周后
+      // 快捷日期选择：今天 / 明天 / 一周后 / 一个月后
       Array.prototype.forEach.call(quickButtons, function (btn) {
         btn.addEventListener('click', function () {
           var kind = btn.getAttribute('data-quick');
@@ -345,6 +368,8 @@
             base.setDate(base.getDate() + 1);
           } else if (kind === 'week') {
             base.setDate(base.getDate() + 7);
+          } else if (kind === 'next-month') {
+            base.setMonth(base.getMonth() + 1);
           }
           dateInput.value = toDateValue(base);
           setMeta(daysUntilBirthday(dateInput.value));
