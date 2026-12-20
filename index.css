@@ -16,6 +16,8 @@
   --danger: #b3261e;
   --danger-soft: #fdecea;
   --surface-glow: rgba(20, 108, 75, 0.12);
+  --surface-elevated: #ffffff;
+  --control-border: #cfc9be;
 }
 
 * {
@@ -209,7 +211,7 @@ button:focus-visible,
   width: 100%;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   background: var(--bg-soft);
   color: var(--text);
@@ -254,7 +256,7 @@ button:focus-visible,
   justify-content: center;
   min-height: 40px;
   padding: 8px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   background: var(--bg-soft);
   color: var(--text);
@@ -410,7 +412,7 @@ button:focus-visible,
 
 .button--ghost {
   background: transparent;
-  border-color: var(--line);
+  border-color: var(--control-border);
   color: var(--text);
 }
 
@@ -426,7 +428,7 @@ button:focus-visible,
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   background: var(--bg-soft);
   color: var(--text);
@@ -640,22 +642,22 @@ button:focus-visible,
 
   .button--ghost:hover {
     background: transparent;
-    border-color: var(--line);
+    border-color: var(--control-border);
     color: var(--text);
   }
 
   .chip:hover {
-    border-color: var(--line);
+    border-color: var(--control-border);
     color: var(--text);
   }
 
   .field input[type="date"]:hover {
-    border-color: var(--line);
+    border-color: var(--control-border);
   }
 
   .field textarea:hover,
   .field input[type="text"]:hover {
-    border-color: var(--line);
+    border-color: var(--control-border);
   }
 
   /* 触屏设备上保留按下反馈，增强可感知的交互层次 */
@@ -701,12 +703,14 @@ button:focus-visible,
   :root {
     --bg: #16150f;
     --bg-soft: #201e17;
+    --surface-elevated: #26241c;
     --text: #f2efe7;
     --muted: #a7a196;
     --accent: #4fc99a;
     --accent-soft: #1b2f26;
     --accent-strong: #7ee0b8;
     --line: #35322a;
+    --control-border: #4a463c;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.35);
     --danger: #ff8a80;
     --danger-soft: rgba(255, 138, 128, 0.12);
@@ -775,6 +779,7 @@ button:focus-visible,
   :root {
     --muted: #4a4640;
     --line: #b8b2a6;
+    --control-border: #8f897c;
   }
 
   .card {
