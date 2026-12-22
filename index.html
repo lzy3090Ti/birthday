@@ -53,10 +53,10 @@
         </div>
 
         <div class="quick-dates" role="group" aria-label="快捷选择生日">
-          <button class="chip" type="button" data-quick="today">今天</button>
-          <button class="chip" type="button" data-quick="tomorrow">明天</button>
-          <button class="chip" type="button" data-quick="week">一周后</button>
-          <button class="chip" type="button" data-quick="next-month">一个月后</button>
+          <button class="chip" type="button" data-quick="today" aria-pressed="false">今天</button>
+          <button class="chip" type="button" data-quick="tomorrow" aria-pressed="false">明天</button>
+          <button class="chip" type="button" data-quick="week" aria-pressed="false">一周后</button>
+          <button class="chip" type="button" data-quick="next-month" aria-pressed="false">一个月后</button>
         </div>
 
         <div class="actions">
@@ -110,6 +110,7 @@
       var nameInput = document.getElementById('name-input');
       var nameCount = document.getElementById('name-count');
       var dateInput = document.getElementById('date-input');
+      var dateHint = document.getElementById('date-hint');
       var resetBtn = document.getElementById('reset-btn');
       var copyBtn = document.getElementById('copy-btn');
       var shuffleBtn = document.getElementById('shuffle-btn');
@@ -123,6 +124,8 @@
 
       var DEFAULT_WISH = '愿你的每一天都被温柔以待，愿望都能慢慢实现。';
       var META_HINT = '填写日期后，会显示距离生日的天数。';
+      var DATE_HINT = '选择日期后，会显示距离生日的天数。';
+      var STORAGE_KEY = 'birthday-wish:v1';
 
       var wishes = [
         '愿你的每一天都被温柔以待，愿望都能慢慢实现。',
@@ -213,6 +216,17 @@
         }
       }
 
+      function setDateHint(info) {
+        if (!dateHint) return;
+        if (info) {
+          dateHint.textContent = info.days === 0
+            ? '今天就是 TA 的生日，快送上祝福吧！'
+            : '距离下次生日还有 ' + info.days + ' 天。';
+        } else {
+          dateHint.textContent = DATE_HINT;
+        }
+      }
+
       function restartPop() {
         if (reduceMotion) return;
         wishCard.classList.remove('is-pop');
@@ -243,10 +257,31 @@
         nameCount.textContent = len + ' / 20';
       }
 
+      function updateQuickState() {
+        var current = dateInput.value;
+        Array.prototype.forEach.call(quickButtons, function (btn) {
+          var kind = btn.getAttribute('data-quick');
+          var base = todayStart();
+          if (kind === 'tomorrow') {
+            base.setDate(base.getDate() + 1);
+          } else if (kind === 'week') {
+            base.setDate(base.getDate() + 7);
+          } else if (kind === 'next-month') {
+            base.setMonth(base.getMonth() + 1);
+          }
+          var matched = current && toDateValue(base) === current;
+          btn.setAttribute('aria-pressed', matched ? 'true' : 'false');
+          btn.classList.toggle('is-active', !!matched);
+        });
+      }
+
       function render() {
         updateTitle();
         cardText.textContent = pickWish();
-        setMeta(daysUntilBirthday(dateInput.value));
+        var info = daysUntilBirthday(dateInput.value);
+        setMeta(info);
+        setDateHint(info);
+        updateQuickState();
         restartPop();
         clearCopyStatus();
       }
@@ -292,9 +327,39 @@
         });
       }
 
+      // 本地保存输入，刷新后仍能继续编辑（仅存于浏览器本地）
+      function saveDraft() {
+        try {
+          var data = {
+            name: nameInput.value || '',
+            date: dateInput.value || ''
+          };
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          /* 忽略隐私模式等存储异常 */
+        }
+      }
+
+      function loadDraft() {
+        try {
+          var raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (data && typeof data.name === 'string') {
+            nameInput.value = data.name.slice(0, 20);
+          }
+          if (data && typeof data.date === 'string' && parseDateValue(data.date)) {
+            dateInput.value = data.date;
+          }
+        } catch (err) {
+          /* 忽略损坏的数据 */
+        }
+      }
+
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         render();
+        saveDraft();
         // 生成后把焦点移到卡片，方便读屏与键盘用户
         wishCard.focus({ preventScroll: false });
       });
@@ -307,9 +372,16 @@
         cardText.textContent = DEFAULT_WISH;
         cardMeta.textContent = META_HINT;
         cardMeta.classList.remove('is-today');
+        setDateHint(null);
+        updateQuickState();
         wishCard.classList.remove('is-pop');
         lastWishIndex = -1;
         clearCopyStatus();
+        try {
+          window.localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          /* 忽略 */
+        }
         nameInput.focus();
       });
 
@@ -352,11 +424,16 @@
       nameInput.addEventListener('input', function () {
         updateTitle();
         updateNameCount();
+        saveDraft();
       });
 
       // 输入时实时更新天数提示，减少一次点击
       dateInput.addEventListener('change', function () {
-        setMeta(daysUntilBirthday(dateInput.value));
+        var info = daysUntilBirthday(dateInput.value);
+        setMeta(info);
+        setDateHint(info);
+        updateQuickState();
+        saveDraft();
       });
 
       // 快捷日期选择：今天 / 明天 / 一周后 / 一个月后
@@ -372,12 +449,22 @@
             base.setMonth(base.getMonth() + 1);
           }
           dateInput.value = toDateValue(base);
-          setMeta(daysUntilBirthday(dateInput.value));
+          var info = daysUntilBirthday(dateInput.value);
+          setMeta(info);
+          setDateHint(info);
+          updateQuickState();
+          saveDraft();
           dateInput.focus();
         });
       });
 
+      loadDraft();
       updateNameCount();
+      updateTitle();
+      var initialInfo = daysUntilBirthday(dateInput.value);
+      setMeta(initialInfo);
+      setDateHint(initialInfo);
+      updateQuickState();
 
       // 默认聚焦名字输入，提升桌面端体验；移动端不主动弹键盘
       if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
